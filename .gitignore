@@ -1,0 +1,7 @@
+.cursor\rules\openmemory.mdc
+.venv/
+__pycache__/
+*.pyc
+.env
+interview.db
+.cursor/

@@ -1,0 +1,15 @@
+[project]
+name = "interview-mcp"
+version = "0.1.0"
+description = "MCP server for AI-powered technical interview practice"
+requires-python = ">=3.11"
+dependencies = [
+    "fastmcp",
+    "crewai[google-genai]",
+    "crewai-tools",
+    "pydantic",
+    "pydantic-settings",
+]
+
+[project.scripts]
+interview-mcp = "interview:mcp.run"
