@@ -11,7 +11,6 @@ logger = logging.getLogger(__name__)
 mcp = FastMCP("interview-mcp")
 sessions = InterviewSessionManager()
 
-
 @mcp.tool
 async def get_or_create_question_pool(company: str, role: str, difficulty: str) -> str:
     """Start a new interview session.
@@ -65,4 +64,4 @@ async def list_sessions() -> str:
     return json.dumps(sessions.list_active())
 
 if __name__ == "__main__":
-    mcp.run()
+    mcp.run(transport="http", host="0.0.0.0", port=5537)
