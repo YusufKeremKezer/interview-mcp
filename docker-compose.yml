@@ -1,0 +1,17 @@
+services:
+  mcp-server:
+    build: .
+    container_name: interview-mcp
+    ports:
+      - "5537:5537"
+    env_file:
+      - .env
+    volumes:
+      - ./src/interview.db:/app/src/interview.db
+    networks:
+      - interview-coach-network
+
+
+networks:
+  interview-coach-network:
+    external: true

@@ -64,4 +64,4 @@ async def list_sessions() -> str:
     return json.dumps(sessions.list_active())
 
 if __name__ == "__main__":
-    mcp.run(transport="http", host="0.0.0.0", port=5537)
+    mcp.run(transport="streamable-http", host="0.0.0.0", port=5537)
