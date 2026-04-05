@@ -23,7 +23,7 @@ class InterviewSession:
     role: str
     difficulty: str
     _questions: list[QuestionAnswerPair] = field(default_factory=list)
-    _question_index: int = 0
+    _question_index: int = -1
     current_question: QuestionAnswerPair | None = None
     history: list[dict] = field(default_factory=list)
 
@@ -115,14 +115,9 @@ class InterviewSession:
                 self.session_id, len(self._questions), self.company, self.role, self.difficulty,
             )
 
-        self._question_index = 0
-        self.current_question = self._questions[0]
 
         return {
             "session_id": self.session_id,
-            "question": self.current_question.model_dump(),
-            "question_number": 1,
-            "total_questions": len(self._questions),
             "cached": bool(cached),
         }
 
@@ -153,7 +148,7 @@ class InterviewSession:
             "total_questions": len(self._questions),
         }
 
-    def next_question(self) -> dict:
+    def ask_question(self) -> dict:
         next_idx = self._question_index + 1
         if next_idx >= len(self._questions):
             raise IndexError(
@@ -186,14 +181,14 @@ class InterviewSessionManager:
         init_db()
         self._sessions: dict[str, InterviewSession] = {}
 
-    def create(self, company: str, role: str, difficulty: str) -> InterviewSession:
+    def create(self, session_id: str, company: str, role: str, difficulty: str) -> InterviewSession:
         session = InterviewSession(
-            session_id=str(uuid4()),
+            session_id=session_id,
             company=company,
             role=role,
             difficulty=difficulty,
         )
-        self._sessions[session.session_id] = session
+        self._sessions[session_id] = session
         return session
 
     def get(self, session_id: str) -> InterviewSession:
