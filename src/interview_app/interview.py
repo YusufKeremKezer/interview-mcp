@@ -3,7 +3,7 @@ import logging
 
 from fastmcp import FastMCP,Context
 
-from session import InterviewSessionManager
+from .session import InterviewSessionManager
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
@@ -19,22 +19,27 @@ async def prepare_question_pool(ctx: Context, company: str, role: str, difficult
     Researches the company and generates a pool of questions (or loads from cache).
     Returns a session_id.
     """
-    session = sessions.create(ctx.session_id, company=company, role=role, difficulty=difficulty)
+    session = await sessions.create(ctx.session_id, company=company, role=role, difficulty=difficulty)
     result = await session.start()
     return json.dumps(result)
 
 
 @mcp.tool
-async def evaluate_answer(ctx: Context, user_answer: str) -> str:
-    """Evaluate an answer for the current interview question.
+async def evaluate_answer(ctx: Context, user_answer: str, follow_up_question_user_answer: str) -> str:
+    """Evaluate an answer for the current interview question and follow-up question.
 
     Evaluates the answer against the correct answer and returns feedback
     including whether the answer is correct, key points, and explanation.
     """
     session = sessions.get(ctx.session_id)
-    result = await session.evaluate(user_answer)
+    result = await session.evaluate(user_answer, follow_up_question_user_answer)
     return json.dumps(result)
 
+
+@mcp.tool
+async def ask_follow_up_question(ctx: Context,user_answer: str, difficulty: str) -> str:
+    session = sessions.get(ctx.session_id)
+    return await session.ask_follow_up_question(user_answer, difficulty)
 
 @mcp.tool
 async def ask_next_question(ctx: Context) -> str:
@@ -44,7 +49,7 @@ async def ask_next_question(ctx: Context) -> str:
     Raises an error if all questions have been exhausted.
     """
     session = sessions.get(ctx.session_id)
-    result = session.ask_question()
+    result = await session.ask_question()
     return json.dumps(result)
 
 

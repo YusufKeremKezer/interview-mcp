@@ -7,7 +7,7 @@ services:
     env_file:
       - .env
     volumes:
-      - ./src/interview.db:/app/src/interview.db
+      - ./src/db/interview.db:/app/src/db/interview.db
     networks:
       - interview-coach-network
 

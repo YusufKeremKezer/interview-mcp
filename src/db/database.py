@@ -1,9 +1,10 @@
 from __future__ import annotations
 
+import asyncio
 import sqlite3
 from pathlib import Path
 
-from models import QuestionAnswerPair
+from ..models import QuestionAnswerPair
 
 DB_PATH = Path(__file__).parent / "interview.db"
 
@@ -31,15 +32,21 @@ def _connect() -> sqlite3.Connection:
     return conn
 
 
-def init_db() -> None:
+def _sync_init_db() -> None:
     with _connect() as conn:
         conn.execute(_CREATE_TABLE)
         conn.execute(_CREATE_INDEX)
+        conn.commit()
+
+async def init_db() -> None:
+    await asyncio.to_thread(_sync_init_db)
 
 
-def fetch_questions(
-    company: str, role: str, difficulty: str
-) -> list[QuestionAnswerPair]:
+def _normalize(value: str) -> str:
+    return value.strip().lower()
+
+
+def _sync_fetch(company: str, role: str, difficulty: str) -> list[sqlite3.Row]:
     with _connect() as conn:
         rows = conn.execute(
             "SELECT question, answer FROM question_pool "
@@ -47,23 +54,30 @@ def fetch_questions(
             "ORDER BY id",
             (_normalize(company), _normalize(role), _normalize(difficulty)),
         ).fetchall()
-    return [QuestionAnswerPair(question=r["question"], answer=r["answer"]) for r in rows]
+    return rows
 
 
-def store_questions(
+async def fetch_questions(
+    company: str, role: str, difficulty: str
+) -> list[QuestionAnswerPair]:
+    rows = await asyncio.to_thread(_sync_fetch, company, role, difficulty)
+    return [QuestionAnswerPair(question=row["question"], answer=row["answer"]) for row in rows]
+
+
+async def store_questions(
     company: str, role: str, difficulty: str, questions: list[QuestionAnswerPair]
 ) -> None:
     rows = [
         (_normalize(company), _normalize(role), _normalize(difficulty), q.question, q.answer)
         for q in questions
     ]
-    with _connect() as conn:
-        conn.executemany(
-            "INSERT INTO question_pool (company, role, difficulty, question, answer) "
-            "VALUES (?, ?, ?, ?, ?)",
-            rows,
-        )
+    def _sync_store() -> None:
+        with _connect() as conn:
+            conn.executemany(
+                "INSERT INTO question_pool (company, role, difficulty, question, answer) "
+                "VALUES (?, ?, ?, ?, ?)",
+                rows,
+            )
+            conn.commit()
 
-
-def _normalize(value: str) -> str:
-    return value.strip().lower()
+    await asyncio.to_thread(_sync_store)
